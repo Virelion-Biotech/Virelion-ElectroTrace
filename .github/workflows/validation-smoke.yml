@@ -1,6 +1,9 @@
 name: validation-smoke
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/validation-smoke.yml"
   workflow_dispatch:
   schedule:
     - cron: '0 6 * * 1'
@@ -16,7 +19,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[test]"
+          pip install -e ".[test]" "wfdb[cloud]>=7,<8"
       - name: Download two MIT-BIH records
         run: |
           python - <<'PY'
@@ -24,7 +27,13 @@ jobs:
           from pathlib import Path
           p = Path('.cache/physionet/mitdb')
           p.mkdir(parents=True, exist_ok=True)
-          wfdb.dl_database('mitdb', dl_dir=str(p), records=['100', '101'], keep_subdirs=False)
+          wfdb.download_records(
+              'mitdb',
+              str(p),
+              records=['100', '101'],
+              annotators=['atr'],
+              keep_subdirs=False,
+          )
           print('ok', sorted(x.name for x in p.glob('*'))[:8])
           PY
       - name: Smoke validate (2 records)
